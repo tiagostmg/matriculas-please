@@ -564,6 +564,7 @@ def generate_all_documents(photo_target=None, output_dir="output_docs", force_fl
         "validade_rg": ano_val_rg,
         "carimbo_ensino_medio": tem_carimbo_escola,
         "tem_fraude": is_flawed,
+        "tipo_fraude": chosen_flaw or "",
         "descricao_fraude": flaw_desc
     }
     json_path = os.path.join(abs_output, "dados_candidato.json")

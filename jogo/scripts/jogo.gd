@@ -11,6 +11,23 @@ const DICAS_DOCUMENTOS := {
 	"vestibular": "Abra a convocação. Compare o curso e o turno com a ficha e confira a nota de corte.",
 	"historico": "Abra o histórico. Confira a conclusão do ensino médio e o carimbo oficial.",
 }
+const MOTIVOS_FRAUDE := {
+	"rg_nome_divergente": "Nome no RG diverge da ficha.",
+	"rg_foto_divergente": "Foto do RG não é do candidato.",
+	"rg_vencido": "Identidade vencida.",
+	"rg_tachado": "Validade da identidade adulterada.",
+	"vestibular_reprovado": "Candidato não convocado no vestibular.",
+	"vestibular_tachado": "Status do vestibular adulterado.",
+	"vestibular_nota_tachada": "Nota do vestibular adulterada.",
+	"vestibular_nota_baixa": "Nota abaixo do corte no vestibular.",
+	"vestibular_curso_divergente": "Curso no vestibular diverge da ficha.",
+	"vestibular_turno_divergente": "Turno no vestibular diverge da ficha.",
+	"historico_tachado": "Nota adulterada no histórico.",
+	"historico_ano_tachado": "Ano de conclusão adulterado no histórico.",
+	"historico_sem_carimbo": "Histórico sem carimbo oficial.",
+	"sem_carimbo": "Histórico sem carimbo oficial.",
+	"ensino_medio_incompleto": "Ensino Médio não concluído.",
+}
 
 @onready var fila_externa: Control = $FilaExterna
 @onready var janela_guiche: Control = $Janela
@@ -18,6 +35,7 @@ const DICAS_DOCUMENTOS := {
 @onready var fala_candidato: Label = $Janela/FalaCandidato
 @onready var area_documentos: Control = $AreaDocumentos
 @onready var btn_proximo: Button = $BtnProximo
+@onready var btn_bloco_notas: Button = $BtnBlocoNotas
 @onready var area_carimbos: Control = $AreaCarimbos
 @onready var painel_decisao: PanelContainer = $AreaCarimbos/PainelDecisao
 @onready var btn_carimbos: Button = $BtnCarimbos
@@ -26,6 +44,7 @@ const DICAS_DOCUMENTOS := {
 @onready var instrucao_carimbos: Label = $AreaCarimbos/PainelDecisao/Conteudo/Instrucao
 @onready var grade_balcao: Control = $GradeBalcao
 @onready var aviso_erro: PanelContainer = $GradeBalcao/AvisoErro
+@onready var motivo_erro: Label = $GradeBalcao/AvisoErro/Conteudo/Texto/Motivo
 @onready var btn_manual: Button = $PainelTurno/Cabecalho/Manual
 @onready var progresso_turno: Label = $PainelTurno/Cabecalho/Progresso
 @onready var dica_turno: Label = $PainelTurno/Dica
@@ -75,6 +94,7 @@ func _ready() -> void:
 	carimbo_aprovar.selecao_solicitada.connect(_selecionar_carimbo)
 	carimbo_reprovar.selecao_solicitada.connect(_selecionar_carimbo)
 	btn_manual.pressed.connect(sobreposicao.mostrar_manual)
+	btn_bloco_notas.pressed.connect(sobreposicao.mostrar_manual)
 	sobreposicao.leitura_aberta.connect(sons.tocar.bind(&"documento_abrir"))
 	sobreposicao.leitura_fechada.connect(sons.tocar.bind(&"documento_fechar"))
 	sobreposicao.opcao_resumo_destacada.connect(_tocar_chiado_resumo)
@@ -362,24 +382,78 @@ func _registrar_decisao(aprovado: bool) -> void:
 		if aprovado != tem_fraude:
 			acertos += 1
 		else:
-			_mostrar_aviso_erro()
+			_mostrar_aviso_erro(_obter_motivo_erro(aprovado))
 
 
-func _mostrar_aviso_erro() -> void:
+func _obter_motivo_erro(aprovado: bool) -> String:
+	if not aprovado:
+		return "Documentação estava regular."
+
+	var tipo := String(dados_candidato_atual.get("tipo_fraude", ""))
+	if MOTIVOS_FRAUDE.has(tipo):
+		return MOTIVOS_FRAUDE[tipo]
+
+	var descricao := String(dados_candidato_atual.get("descricao_fraude", ""))
+	var desc_lower := descricao.to_lower()
+	if desc_lower.contains("foto"):
+		return MOTIVOS_FRAUDE["rg_foto_divergente"]
+	if desc_lower.contains("nome no rg"):
+		return MOTIVOS_FRAUDE["rg_nome_divergente"]
+	if desc_lower.contains("identidade adulterada"):
+		return MOTIVOS_FRAUDE["rg_tachado"]
+	if desc_lower.contains("identidade vencida"):
+		return MOTIVOS_FRAUDE["rg_vencido"]
+	if desc_lower.contains("status original"):
+		return MOTIVOS_FRAUDE["vestibular_tachado"]
+	if desc_lower.contains("não convocado"):
+		return MOTIVOS_FRAUDE["vestibular_reprovado"]
+	if desc_lower.contains("nota insuficiente"):
+		return MOTIVOS_FRAUDE["vestibular_nota_tachada"]
+	if desc_lower.contains("nota de corte"):
+		return MOTIVOS_FRAUDE["vestibular_nota_baixa"]
+	if desc_lower.contains("requerendo matrícula"):
+		return MOTIVOS_FRAUDE["vestibular_curso_divergente"]
+	if desc_lower.contains("turno"):
+		return MOTIVOS_FRAUDE["vestibular_turno_divergente"]
+	if desc_lower.contains("disciplina"):
+		return MOTIVOS_FRAUDE["historico_tachado"]
+	if desc_lower.contains("ano de conclusão"):
+		return MOTIVOS_FRAUDE["historico_ano_tachado"]
+	if desc_lower.contains("carimbo"):
+		return MOTIVOS_FRAUDE["historico_sem_carimbo"]
+	if desc_lower.contains("ensino médio"):
+		return MOTIVOS_FRAUDE["ensino_medio_incompleto"]
+
+	if not descricao.is_empty() and not descricao.begins_with("Nenhuma"):
+		return descricao
+	return "Irregularidade nos documentos."
+
+
+func _mostrar_aviso_erro(motivo: String) -> void:
+	_ocultar_aviso_erro()
 	sons.tocar(&"decisao_incorreta")
-	aviso_erro.reset_size()
-	var inicio := Vector2(-aviso_erro.size.x * 0.5, -aviso_erro.size.y * 0.5)
-	inicio.x = maxf(inicio.x, 8.0 - grade_balcao.position.x)
-	aviso_erro.position = inicio
+	motivo_erro.text = motivo
+	var tela := get_viewport_rect().size
+	var largura := clampf(tela.x * 0.30, 240.0, 340.0)
+	aviso_erro.custom_minimum_size = Vector2(largura, 0.0)
+	aviso_erro.size = Vector2(largura, 0.0)
 	aviso_erro.modulate.a = 0.0
 	aviso_erro.show()
 
+	await get_tree().process_frame
+	if not aviso_erro.visible:
+		return
+
+	aviso_erro.reset_size()
+	var min_x := 8.0 - grade_balcao.position.x
+	var max_x := tela.x * 0.317 - 8.0 - aviso_erro.size.x - grade_balcao.position.x
+	var pos_x := clampf(-aviso_erro.size.x * 0.5, min_x, maxf(min_x, max_x))
+	var destino_y := tela.y * 0.882 - grade_balcao.position.y - aviso_erro.size.y
+	aviso_erro.position = Vector2(pos_x, destino_y + 42.0)
+
 	animacao_aviso = aviso_erro.create_tween()
-	animacao_aviso.tween_property(aviso_erro, "position:y", inicio.y - 54.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	animacao_aviso.tween_property(aviso_erro, "position:y", destino_y, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	animacao_aviso.parallel().tween_property(aviso_erro, "modulate:a", 1.0, 0.16)
-	animacao_aviso.tween_interval(1.5)
-	animacao_aviso.tween_property(aviso_erro, "modulate:a", 0.0, 0.24)
-	animacao_aviso.tween_callback(aviso_erro.hide)
 
 
 func _ocultar_aviso_erro() -> void:
@@ -430,6 +504,7 @@ func _animar_reacao_candidato(aprovado: bool) -> void:
 
 
 func _recolher_documentos_e_sair_candidato() -> void:
+	_ocultar_aviso_erro()
 	fala_candidato.hide()
 	var tela := get_viewport_rect().size
 	var pos_fresta := tela * pos_fresta_relativa

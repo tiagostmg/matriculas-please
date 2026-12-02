@@ -142,6 +142,20 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_normal")
 disabled = true
 text = "PRÓXIMO"
 
+[node name="BtnBlocoNotas" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.081
+anchor_top = 0.892
+anchor_right = 0.112
+anchor_bottom = 0.979
+mouse_default_cursor_shape = 2
+tooltip_text = "Manual de balcão"
+theme_override_styles/normal = SubResource("StyleBoxEmpty_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_hover")
+theme_override_styles/hover = SubResource("StyleBoxFlat_hover")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_normal")
+
 [node name="PainelTurno" type="VBoxContainer" parent="."]
 layout_mode = 0
 offset_left = 16.0
@@ -262,6 +276,7 @@ theme_override_constants/separation = 8
 [node name="Icone" type="Label" parent="GradeBalcao/AvisoErro/Conteudo"]
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
+size_flags_vertical = 0
 theme_override_fonts/font = ExtResource("4_fonte")
 theme_override_font_sizes/font_size = 23
 theme_override_styles/normal = SubResource("StyleBoxFlat_icone_erro")
@@ -269,11 +284,24 @@ text = "X"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Mensagem" type="Label" parent="GradeBalcao/AvisoErro/Conteudo"]
+[node name="Texto" type="VBoxContainer" parent="GradeBalcao/AvisoErro/Conteudo"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Mensagem" type="Label" parent="GradeBalcao/AvisoErro/Conteudo/Texto"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("4_fonte")
 theme_override_font_sizes/font_size = 23
 text = "Decisão incorreta"
+
+[node name="Motivo" type="Label" parent="GradeBalcao/AvisoErro/Conteudo/Texto"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 0.84, 1)
+theme_override_fonts/font = ExtResource("4_fonte")
+theme_override_font_sizes/font_size = 19
+autowrap_mode = 3
 
 [node name="SobreposicaoTurno" parent="." instance=ExtResource("5_sobreposicao")]
 layout_mode = 1
